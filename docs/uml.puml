@@ -1,0 +1,63 @@
+@startuml
+package "budgetplanner.model" {
+  enum Category
+  abstract class Expense {
+    - UUID id
+    - String description
+    - BigDecimal amount
+    - LocalDate date
+    - Category category
+  }
+  class OneOffExpense
+  class RecurringExpense {
+    - String frequency
+  }
+  class Alert {
+    - String title
+    - String message
+    - Level level
+  }
+  Expense <|-- OneOffExpense
+  Expense <|-- RecurringExpense
+  Expense --> Category
+}
+package "budgetplanner.logic" {
+  class Wallet {
+    - BigDecimal balance
+    - List<Expense> expenses
+    + addMoney(amount)
+    + addExpense(expense)
+    + updateExpense(id, replacement)
+    + deleteExpense(id)
+    + getBalance()
+    + getMonthlySpending(month)
+    + getSpendingByCategory(month)
+  }
+  class Budget {
+    - BigDecimal monthlyLimit
+    - Map<Category, BigDecimal> categoryLimits
+    + setMonthlyLimit(limit)
+    + setCategoryLimit(category, limit)
+    + getRemainingBudget(month, wallet)
+  }
+  class MonthlySummary {
+    + getTotalSpending(month)
+    + getCategoryTotals(month)
+    + getAlerts(month)
+    + exportCsv(month, destination)
+    + exportTxt(month, destination)
+  }
+}
+package "budgetplanner.gui" {
+  class DashboardView
+  class SummaryView
+}
+Wallet o-- Expense
+Budget --> Category
+MonthlySummary --> Wallet
+MonthlySummary --> Budget
+MonthlySummary --> Alert
+DashboardView --> Wallet
+DashboardView --> Budget
+SummaryView --> MonthlySummary
+@enduml
