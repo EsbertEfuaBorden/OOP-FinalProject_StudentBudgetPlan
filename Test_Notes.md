@@ -57,5 +57,4 @@ Error messages are shown in **red** under the form. When a message is shown, not
 | 26 | `new Alert(food, "Over", Alert.Level.OVER_BUDGET)` | `isOverBudget()` is true. | [ ] |
 | 27 | `new Alert(null, "Overall budget used")` | Allowed: a null category means the alert is about the overall monthly limit. | [ ] |
 
-## Status
-Written by Latia on 4 December. Steps 1 to 18 need the real Wallet, Budget and BudgetMonitor from the team, so they will be ticked during integration. Steps 19 to 27 describe the behaviour of my own two classes.
+
