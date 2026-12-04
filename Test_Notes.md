@@ -7,11 +7,11 @@ Error messages are shown in **red** under the form. When a message is shown, not
 
 | # | Do this | You should see | Done |
 |---|---|---|---|
-| 1 | Fill in the form (title, amount, date, category, type) and click **Add expense** | "Expense added." The expense appears in the table. | [  ] |
-| 2 | Click a row, click **Edit selected**, change the amount, click **Save changes** | "Expense updated." The table shows the new amount. | [ ] |
-| 3 | Click a row, click **Delete selected**, choose **No** | Nothing is deleted. | [ ] |
-| 4 | Click a row, click **Delete selected**, choose **Yes** | "Expense deleted." The row is gone. | [ ] |
-| 5 | Click **Edit selected** or **Delete selected** with no row clicked | "Click an expense in the table first." | [ ] |
+| 1 | Fill in the form (title, amount, date, category, type) and click **Add expense** | "Expense added." The expense appears in the table. | [ x ] |
+| 2 | Click a row, click **Edit selected**, change the amount, click **Save changes** | "Expense updated." The table shows the new amount. | [x ] |
+| 3 | Click a row, click **Delete selected**, choose **No** | Nothing is deleted. | [ x] |
+| 4 | Click a row, click **Delete selected**, choose **Yes** | "Expense deleted." The row is gone. | [ x] |
+| 5 | Click **Edit selected** or **Delete selected** with no row clicked | "Click an expense in the table first." | [x ] |
 
 ## 2. Input checks (clear messages, no crash)
 
