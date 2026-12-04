@@ -1,252 +1,244 @@
 package budgetplanner.gui;
 
-import budgetplanner.logic.BudgetMonitor;
-import budgetplanner.model.Alert;
-import budgetplanner.logic.Budget;
 import budgetplanner.model.Category;
-import budgetplanner.logic.Wallet;
+
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import java.time.YearMonth;
-import java.util.Locale;
-import java.util.Map;
 import java.math.BigDecimal;
+import java.time.YearMonth;
 
 /**
- * The Budget screen: set the total monthly limit and a limit for each category,
- * and see how much of each limit has been used.
+ * Set the overall monthly limit and a limit for every category, right on its own card.
+ * Progress is always for the month chosen in the top bar.
  */
 public class BudgetView {
 
-    private final Wallet wallet;
-    private final Budget budget;
-    private final Runnable onChange;
-    private final BudgetMonitor monitor = new BudgetMonitor();
+    private final AppContext ctx;
+    private final VBox root = new VBox(18);
 
-    private final VBox root = new VBox(12);
-    private final ComboBox<YearMonth> monthBox = new ComboBox<>();
-    private final TextField totalField = new TextField();
-    private final ComboBox<Category> categoryBox = new ComboBox<>();
-    private final TextField limitField = new TextField();
-    private final Label message = new Label();
-    private final VBox progressBox = new VBox(10);
-
-    private boolean refreshing = false;      // true while refresh() is filling the month list
-
-    public BudgetView(Wallet wallet, Budget budget, Runnable onChange) {
-        this.wallet = wallet;
-        this.budget = budget;
-        this.onChange = onChange;
-        buildScreen();
+    public BudgetView(AppContext ctx) {
+        this.ctx = ctx;
+        root.setPadding(new Insets(24));
+        root.getStyleClass().add("page");
         refresh();
     }
 
-    private void buildScreen() {
-        root.setPadding(new Insets(20));
-
-        // choose the month
-        monthBox.setOnAction(event -> monthChosen());
-        HBox monthRow = new HBox(10, new Label("Month:"), monthBox);
-
-        // total limit
-        totalField.setPromptText("e.g. 1500");
-        Button totalButton = new Button("Set total limit");
-        totalButton.setOnAction(event -> setTotalLimit());
-        HBox totalRow = new HBox(10, new Label("Total monthly limit:"), totalField, totalButton);
-
-        // category limit
-        limitField.setPromptText("e.g. 800");
-        Button limitButton = new Button("Set category limit");
-        limitButton.setOnAction(event -> setCategoryLimit());
-        HBox limitRow = new HBox(10, new Label("Category limit:"), categoryBox, limitField, limitButton);
-
-        VBox form = new VBox(10, monthRow, totalRow, limitRow, new Label("Tip: type 0 to remove a limit."));
-        form.getStyleClass().add("card");
-
-        Label progressTitle = new Label("How much of each limit is used");
-        progressTitle.getStyleClass().add("section");
-
-        root.getChildren().addAll(makeHeading("Budget"), form, message, progressTitle, progressBox);
-    }
-
-    // ------------------------------------------------------------ actions
-
-    private void monthChosen() {
-        if (refreshing || monthBox.getValue() == null) {
-            return;
-        }
-        budget.setMonth(monthBox.getValue());
-        onChange.run();
-    }
-
-    private void setTotalLimit() {
-        try {
-            double limit = readLimit(totalField.getText(), "total limit");
-            budget.setTotalLimit(limit);
-            totalField.clear();
-            onChange.run();
-            if (limit == 0) {
-                showMessage("Total limit removed.", true);
-            } else {
-                showMessage("Total limit set to " + money(limit) + ".", true);
-            }
-        } catch (IllegalArgumentException e) {
-            showMessage(e.getMessage(), false);
-        }
-    }
-
-    private void setCategoryLimit() {
-        try {
-            Category category = requireCategory(categoryBox.getValue());
-            double limit = readLimit(limitField.getText(), "limit");
-            budget.setLimit(category, limit);
-            limitField.clear();
-            onChange.run();
-            if (limit == 0) {
-                showMessage("Limit for " + category + " removed.", true);
-            } else {
-                showMessage("Limit for " + category + " set to " + money(limit) + ".", true);
-            }
-        } catch (IllegalArgumentException e) {
-            showMessage(e.getMessage(), false);
-        }
-    }
-
-
-    // ------------------------------------------------------------ input checks
-    // Each check throws an IllegalArgumentException with a clear message if something is wrong.
-    // The button methods catch it and show the message in red.
-
-    // A limit can be 0 (this removes the limit) but it cannot be negative.
-    private double readLimit(String text, String fieldName) {
-        if (text == null || text.trim().isEmpty()) {
-            throw new IllegalArgumentException("Please enter the " + fieldName + ".");
-        }
-        double number;
-        try {
-            number = Double.parseDouble(text.trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("The " + fieldName + " must be a number, for example 25.50.");
-        }
-        if (Double.isNaN(number) || Double.isInfinite(number)) {
-            throw new IllegalArgumentException("The " + fieldName + " must be a number, for example 25.50.");
-        }
-        if (number < 0) {
-            throw new IllegalArgumentException("The " + fieldName + " cannot be negative.");
-        }
-        if (number > 1000000000) {
-            throw new IllegalArgumentException("The " + fieldName + " is too large.");
-        }
-        return number;
-    }
-
-    private Category requireCategory(Category category) {
-        if (category == null) {
-            throw new IllegalArgumentException("Please choose a category.");
-        }
-        return category;
-    }
-
-    // Shows a message in green (good) or red (a problem).
-    private void showMessage(String text, boolean good) {
-        message.setText(text);
-        message.getStyleClass().removeAll("ok", "error");
-        if (good) {
-            message.getStyleClass().add("ok");
-        } else {
-            message.getStyleClass().add("error");
-        }
-    }
-
-    // Turns 800 into "GHS 800.00".
-    private String money(double amount) {
-        return "GHS " + String.format(Locale.US, "%.2f", amount);
-    }
-
-    private Label makeHeading(String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add("heading");
-        return label;
-    }
-
-    // ------------------------------------------------------------ the two methods Main uses
+    public Parent getRoot() { return root; }
 
     public void refresh() {
-        message.setText("");                 // remove an old message when the screen is shown again
-        YearMonth month = budget.getMonth();
+        YearMonth month = ctx.getMonth();
+        root.getChildren().setAll(
+                buildHeading(month),
+                buildTotalCard(month),
+                buildAllocationCard(),
+                buildCategoryCards(month));
+    }
 
-        // month list: six months before and six months after today
-        refreshing = true;
-        monthBox.getItems().clear();
-        YearMonth start = YearMonth.now().minusMonths(6);
-        for (int i = 0; i <= 12; i++) {
-            monthBox.getItems().add(start.plusMonths(i));
-        }
-        if (!monthBox.getItems().contains(month)) {
-            monthBox.getItems().add(month);
-        }
-        monthBox.setValue(month);
-        refreshing = false;
+    private Node buildHeading(YearMonth month) {
+        return new VBox(2,
+                Widgets.label("Your budget", "headline"),
+                Widgets.label("Progress shown for " + Theme.longMonth(month)
+                        + ". Limits apply to every month.", "muted"));
+    }
 
-        // category list (keep the choice)
-        Category chosen = categoryBox.getValue();
-        categoryBox.getItems().setAll(wallet.getCategories());
-        if (chosen != null) {
-            categoryBox.setValue(chosen);
+    // ------------------------------------------------------------ total limit
+
+    private Node buildTotalCard(YearMonth month) {
+        BigDecimal limit = ctx.budget.getMonthlyLimit();
+        BigDecimal spent = ctx.wallet.getMonthlySpending(month);
+        double pct = ctx.percentUsed(spent, limit);
+
+        VBox left = new VBox(8);
+        if (limit.signum() > 0) {
+            String status = Theme.statusOf(pct);
+            Label big = Widgets.label(Theme.money(spent) + " of " + Theme.money(limit), "big-number");
+            ProgressBar bar = Widgets.bar(pct);
+            bar.setPrefHeight(16);
+            BigDecimal remaining = limit.subtract(spent);
+            String text = remaining.signum() >= 0
+                    ? Theme.money(remaining) + " left (" + String.format("%.0f%%", pct) + " used)"
+                    : "Over budget by " + Theme.money(remaining.negate());
+            Label note = Widgets.label(text, "status-" + status);
+            left.getChildren().addAll(big, bar, note);
         } else {
-            categoryBox.setValue(categoryBox.getItems().get(0));
+            left.getChildren().addAll(
+                    Widgets.label("No monthly limit yet", "big-number"),
+                    Widgets.label("Set one on the right to track how much of your money you've used.", "muted"));
         }
 
-        // progress bars
-        progressBox.getChildren().clear();
-        boolean anyLimit = false;
-        if (budget.getTotalLimit() > 0) {
-            addProgressRow("Overall budget", null, wallet.getTotalSpent(month), budget.getTotalLimit());
-            anyLimit = true;
+        TextField field = new TextField(limit.signum() > 0 ? limit.toPlainString() : "");
+        field.setPromptText("e.g. 900");
+        Button set = new Button("Set limit");
+        set.getStyleClass().add("primary");
+        set.setMinWidth(Button.USE_PREF_SIZE);
+        Runnable apply = () -> setTotalLimit(field.getText());
+        set.setOnAction(e -> apply.run());
+        field.setOnAction(e -> apply.run());
+        HBox form = new HBox(8, field, set);
+        HBox.setHgrow(field, Priority.ALWAYS);
+        VBox right = new VBox(6, Widgets.label("Monthly limit (" + Theme.CURRENCY + ")", "field-label"), form);
+        if (limit.signum() > 0) {
+            right.getChildren().add(Widgets.link("Remove limit", () -> setTotalLimit("0")));
         }
-        Map<Category, BigDecimal> spending = wallet.getSpendingByCategory(month);
-        for (Map.Entry<Category, BigDecimal> entry : budget.getCategoryLimits().entrySet()) {
-            Category category = entry.getKey();
-            double spent = 0;
-            if (spending.containsKey(category)) {
-                spent = spending.get(category).doubleValue();
-            }
-            addProgressRow(category.getName(), category, spent, entry.getValue().doubleValue());
-            anyLimit = true;
-        }
-        if (!anyLimit) {
-            progressBox.getChildren().add(new Label("No limits set yet. Set a total limit or a category limit above."));
+        right.setMinWidth(300);
+        right.setPrefWidth(320);
+
+        HBox row = new HBox(32, left, right);
+        HBox.setHgrow(left, Priority.ALWAYS);
+        left.setMaxWidth(Double.MAX_VALUE);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return Widgets.card("Overall monthly budget", null, row);
+    }
+
+    private void setTotalLimit(String text) {
+        try {
+            BigDecimal value = Theme.parseMoney(text, "monthly limit", true);
+            ctx.budget.setMonthlyLimit(value);
+            ctx.fireChange();
+            ctx.toast(value.signum() == 0 ? "Monthly limit removed."
+                    : "Monthly limit set to " + Theme.money(value) + ".", AppContext.ToastKind.OK);
+        } catch (IllegalArgumentException e) {
+            ctx.toast(e.getMessage(), AppContext.ToastKind.ERROR);
         }
     }
 
-    // One line: name, progress bar, "spent of limit", and a status word.
-    private void addProgressRow(String name, Category category, double spent, double limit) {
-        double percent = monitor.percentUsed(spent, limit);
-        Alert alert = monitor.checkAmount(category, name, spent, limit);
+    // ------------------------------------------------------------ allocation bar
 
-        ProgressBar bar = new ProgressBar(Math.min(percent / 100, 1.0));
-        Label status = new Label("OK");
-        if (alert != null && alert.isOverBudget()) {
-            status.setText("OVER BUDGET");
-        } else if (alert != null) {
-            status.setText("Warning");
+    private Node buildAllocationCard() {
+        BigDecimal total = ctx.budget.getMonthlyLimit();
+        BigDecimal allocated = BigDecimal.ZERO;
+        for (Category category : ctx.allCategories()) allocated = allocated.add(ctx.budget.getCategoryLimit(category));
+
+        if (allocated.signum() == 0) {
+            return Widgets.card("How your budget is split", null,
+                    Widgets.label("Give categories a limit below and you'll see how they add up against your monthly budget.", "muted"));
         }
 
-        Label nameLabel = new Label(name);
-        Label info = new Label(money(spent) + " of " + money(limit)
-                + " (" + String.format(Locale.US, "%.1f%%", percent) + ")");
-        progressBox.getChildren().add(new HBox(10, nameLabel, bar, info, status));
+        BigDecimal scale = total.max(allocated);
+        HBox bar = new HBox(2);
+        bar.setMinHeight(18);
+        bar.setPrefHeight(18);
+        bar.setMaxHeight(18);
+        for (Category category : ctx.allCategories()) {
+            BigDecimal limit = ctx.budget.getCategoryLimit(category);
+            if (limit.signum() <= 0) continue;
+            bar.getChildren().add(segment(Theme.colorOf(category), limit.doubleValue() / scale.doubleValue(), bar,
+                    category.getDisplayName() + ": " + Theme.money(limit)));
+        }
+        if (total.compareTo(allocated) > 0) {
+            bar.getChildren().add(segment("#E2E8F0", total.subtract(allocated).doubleValue() / scale.doubleValue(), bar,
+                    "Unallocated: " + Theme.money(total.subtract(allocated))));
+        }
+
+        String caption;
+        String style = "muted";
+        if (total.signum() == 0) {
+            caption = "Category limits add up to " + Theme.money(allocated) + ". Set a monthly limit to compare.";
+        } else if (allocated.compareTo(total) > 0) {
+            caption = "Your category limits add up to " + Theme.money(allocated) + ", which is "
+                    + Theme.money(allocated.subtract(total)) + " more than your monthly limit of " + Theme.money(total) + ".";
+            style = "status-over";
+        } else {
+            caption = Theme.money(allocated) + " of " + Theme.money(total) + " is assigned to categories ("
+                    + Theme.money(total.subtract(allocated)) + " unassigned).";
+        }
+        return Widgets.card("How your budget is split", null, bar, Widgets.label(caption, style));
     }
 
-    public Parent getRoot() {
-        return root;
+    private Region segment(String color, double fraction, HBox parent, String tip) {
+        Region region = new Region();
+        region.setStyle("-fx-background-color: " + color + "; -fx-background-radius: 4;");
+        region.prefWidthProperty().bind(parent.widthProperty().multiply(Math.max(fraction, 0.0)));
+        region.setMinWidth(0);
+        javafx.scene.control.Tooltip.install(region, new javafx.scene.control.Tooltip(tip));
+        return region;
+    }
+
+    // ------------------------------------------------------------ category cards
+
+    private Node buildCategoryCards(YearMonth month) {
+        FlowPane flow = new FlowPane(16, 16);
+        flow.prefWrapLengthProperty().bind(root.widthProperty().subtract(48));
+        for (Category category : ctx.allCategories()) {
+            flow.getChildren().add(categoryCard(category, month));
+        }
+        return new VBox(10, Widgets.label("Category limits", "section-title"), flow);
+    }
+
+    private VBox categoryCard(Category category, YearMonth month) {
+        BigDecimal limit = ctx.budget.getCategoryLimit(category);
+        BigDecimal spent = ctx.spentIn(category, month);
+        double pct = ctx.percentUsed(spent, limit);
+        String color = Theme.colorOf(category);
+
+        HBox header = new HBox(8, Widgets.dot(color, 6), Widgets.label(category.getDisplayName(), "card-title"), Widgets.spacer());
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        VBox body = new VBox(8, header);
+        if (limit.signum() > 0) {
+            String status = Theme.statusOf(pct);
+            header.getChildren().add(Widgets.chip(status.equals("over") ? "Over" : status.equals("warn") ? (pct >= 100 ? "Limit reached" : "Almost") : "On track",
+                    Theme.statusColor(status)));
+            BigDecimal remaining = limit.subtract(spent);
+            body.getChildren().addAll(
+                    Widgets.label(Theme.money(spent) + " of " + Theme.money(limit), "row-title"),
+                    Widgets.bar(pct),
+                    Widgets.label(remaining.signum() >= 0 ? Theme.money(remaining) + " left"
+                            : "Over by " + Theme.money(remaining.negate()), "status-" + status));
+        } else {
+            body.getChildren().addAll(
+                    Widgets.label(spent.signum() > 0 ? Theme.money(spent) + " spent, no limit" : "No limit set", "muted"),
+                    Widgets.bar(0));
+        }
+
+        TextField field = new TextField(limit.signum() > 0 ? limit.toPlainString() : "");
+        field.setPromptText("Limit");
+        Button set = new Button("Set");
+        set.getStyleClass().add("ghost");
+        set.setMinWidth(Button.USE_PREF_SIZE);
+        Runnable apply = () -> setCategoryLimit(category, field.getText());
+        set.setOnAction(e -> apply.run());
+        field.setOnAction(e -> apply.run());
+        HBox edit = new HBox(8, field, set);
+        HBox.setHgrow(field, Priority.ALWAYS);
+        body.getChildren().add(edit);
+        if (limit.signum() > 0) {
+            body.getChildren().add(Widgets.link("Remove limit", () -> setCategoryLimit(category, "0")));
+        }
+
+        VBox card = new VBox(body);
+        card.getStyleClass().add("card");
+        // 3 cards per row on wide windows, 2 on narrower ones, always filling the row
+        card.prefWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() -> {
+            double available = root.getWidth() - 48;
+            int columns = available >= 900 ? 3 : 2;
+            return Math.max(230, Math.floor((available - 16 * (columns - 1)) / columns) - 1);
+        }, root.widthProperty()));
+        card.setMinWidth(230);
+        return card;
+    }
+
+    private void setCategoryLimit(Category category, String text) {
+        try {
+            BigDecimal value = Theme.parseMoney(text, "limit", true);
+            ctx.budget.setCategoryLimit(category, value);
+            ctx.fireChange();
+            ctx.toast(value.signum() == 0 ? category.getDisplayName() + " limit removed."
+                    : category.getDisplayName() + " limit set to " + Theme.money(value) + ".", AppContext.ToastKind.OK);
+        } catch (IllegalArgumentException e) {
+            ctx.toast(e.getMessage(), AppContext.ToastKind.ERROR);
+        }
     }
 }
