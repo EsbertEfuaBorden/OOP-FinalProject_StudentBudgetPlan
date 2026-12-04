@@ -24,6 +24,7 @@ import javafx.scene.layout.VBox;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -312,7 +313,7 @@ public class ExpensesView {
         }
 
         // newest expenses first
-        List<Expense> sorted = wallet.getExpenses();
+        List<Expense> sorted = new ArrayList<>(wallet.getExpenses());
         sorted.sort(Comparator.comparing(Expense::getDate).reversed());
         table.getItems().setAll(sorted);
     }
