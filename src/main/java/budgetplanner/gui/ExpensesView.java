@@ -4,7 +4,7 @@ import budgetplanner.model.Category;
 import budgetplanner.model.Expense;
 import budgetplanner.model.OneOffExpense;
 import budgetplanner.model.RecurringExpense;
-import budgetplanner.model.Wallet;
+import budgetplanner.logic.Wallet;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
@@ -103,7 +103,7 @@ public class ExpensesView {
         titleColumn.setPrefWidth(230);
 
         TableColumn<Expense, String> amountColumn = new TableColumn<>("Amount");
-        amountColumn.setCellValueFactory(cell -> new SimpleStringProperty(money(cell.getValue().getAmount())));
+        amountColumn.setCellValueFactory(cell -> new SimpleStringProperty(money(cell.getValue().getAmount().doubleValue())));
         amountColumn.setPrefWidth(110);
 
         TableColumn<Expense, String> dateColumn = new TableColumn<>("Date");
@@ -210,7 +210,7 @@ public class ExpensesView {
         if (answer.isPresent() && answer.get() == ButtonType.YES) {
             try {
                 wallet.deleteExpense(selected);
-                if (editing != null && editing.getId() == selected.getId()) {
+                if (editing != null && editing.getId().equals(selected.getId())) {
                     stopEditing();
                 }
                 onChange.run();

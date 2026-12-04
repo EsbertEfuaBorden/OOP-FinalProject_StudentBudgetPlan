@@ -2,9 +2,9 @@ package budgetplanner.gui;
 
 import budgetplanner.logic.BudgetMonitor;
 import budgetplanner.model.Alert;
-import budgetplanner.model.Budget;
+import budgetplanner.logic.Budget;
 import budgetplanner.model.Category;
-import budgetplanner.model.Wallet;
+import budgetplanner.logic.Wallet;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
@@ -18,6 +18,7 @@ import javafx.scene.layout.VBox;
 import java.time.YearMonth;
 import java.util.Locale;
 import java.util.Map;
+import java.math.BigDecimal;
 
 /**
  * The Budget screen: set the total monthly limit and a limit for each category,
@@ -211,14 +212,14 @@ public class BudgetView {
             addProgressRow("Overall budget", null, wallet.getTotalSpent(month), budget.getTotalLimit());
             anyLimit = true;
         }
-        Map<Category, Double> spending = wallet.getSpendingByCategory(month);
-        for (Map.Entry<Category, Double> entry : budget.getCategoryLimits().entrySet()) {
+        Map<Category, BigDecimal> spending = wallet.getSpendingByCategory(month);
+        for (Map.Entry<Category, BigDecimal> entry : budget.getCategoryLimits().entrySet()) {
             Category category = entry.getKey();
             double spent = 0;
             if (spending.containsKey(category)) {
-                spent = spending.get(category);
+                spent = spending.get(category).doubleValue();
             }
-            addProgressRow(category.getName(), category, spent, entry.getValue());
+            addProgressRow(category.getName(), category, spent, entry.getValue().doubleValue());
             anyLimit = true;
         }
         if (!anyLimit) {

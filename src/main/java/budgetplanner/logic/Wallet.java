@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.LinkedHashSet;
 
 /** Holds the user's available funds and expense records. */
 public class Wallet {
@@ -63,6 +64,24 @@ public class Wallet {
         Expense removed = expenses.remove(index);
         balance = balance.add(removed.getAmount());
         return true;
+    }
+
+    public void updateExpense(Expense expense) {
+        updateExpense(expense.getId(), expense);
+    }
+
+    public boolean deleteExpense(Expense expense) {
+        return deleteExpense(expense.getId());
+    }
+
+    public List<Category> getCategories() {
+        LinkedHashSet<Category> categories = new LinkedHashSet<>(Category.defaultCategories());
+        for (Expense expense : expenses) categories.add(expense.getCategory());
+        return new ArrayList<>(categories);
+    }
+
+    public double getTotalSpent(YearMonth month) {
+        return getMonthlySpending(month).doubleValue();
     }
 
     public BigDecimal getBalance() { return balance; }
