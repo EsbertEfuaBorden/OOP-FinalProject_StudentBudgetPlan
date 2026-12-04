@@ -22,6 +22,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -107,7 +108,7 @@ public class ExpensesView {
         amountColumn.setPrefWidth(110);
 
         TableColumn<Expense, String> dateColumn = new TableColumn<>("Date");
-        dateColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDate().toString()));
+        dateColumn.setCellValueFactory(cell -> new SimpleStringProperty(dateOf(cell.getValue()).toString()));
         dateColumn.setPrefWidth(110);
 
         TableColumn<Expense, String> categoryColumn = new TableColumn<>("Category");
@@ -115,7 +116,7 @@ public class ExpensesView {
         categoryColumn.setPrefWidth(150);
 
         TableColumn<Expense, String> typeColumn = new TableColumn<>("Type");
-        typeColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getTypeName()));
+        typeColumn.setCellValueFactory(cell -> new SimpleStringProperty(typeOf(cell.getValue())));
         typeColumn.setPrefWidth(160);
 
         table.getColumns().add(titleColumn);
@@ -135,27 +136,33 @@ public class ExpensesView {
     }
 
     // Reads the form, checks it, and makes an expense. Throws IllegalArgumentException if wrong.
-    private Expense readForm() {
+    // If id is null a new expense gets a new id. When editing, the old id is kept.
+    private Expense readForm(String id) {
         String title = requireText(titleField.getText(), "title");
         double amount = readAmount(amountField.getText(), "amount");
         LocalDate date = requireDate(datePicker.getValue());
         Category category = requireCategory(categoryBox.getValue());
 
         if (RECURRING.equals(typeBox.getValue())) {
-            return new RecurringExpense(title, amount, category, date, frequencyBox.getValue());
+            if (id == null) {
+                return new RecurringExpense(title, amount, category, date, frequencyBox.getValue());
+            }
+            return new RecurringExpense(id, title, amount, category, date, frequencyBox.getValue());
         }
-        return new OneOffExpense(title, amount, category, date);
+        if (id == null) {
+            return new OneOffExpense(title, amount, category, date);
+        }
+        return new OneOffExpense(id, title, amount, category, date);
     }
 
     private void saveExpense() {
         try {
-            Expense expense = readForm();
             String text;
             if (editing == null) {
-                wallet.addExpense(expense);
+                wallet.addExpense(readForm(null));
                 text = "Expense added.";
             } else {
-                expense.setId(editing.getId());              // same id, so it replaces the old one
+                Expense expense = readForm(editing.getId());     // same id, so it replaces the old one
                 wallet.updateExpense(expense);
                 text = "Expense updated.";
             }
@@ -176,11 +183,11 @@ public class ExpensesView {
         editing = selected;
         titleField.setText(selected.getTitle());
         amountField.setText(String.format(Locale.US, "%.2f", selected.getAmount()));
-        datePicker.setValue(selected.getDate());
+        datePicker.setValue(dateOf(selected));
         categoryBox.setValue(selected.getCategory());
         if (selected instanceof RecurringExpense) {
             typeBox.setValue(RECURRING);
-            frequencyBox.setValue(((RecurringExpense) selected).getFrequency());
+            frequencyBox.setValue(((RecurringExpense) selected).getRepeats());
         } else {
             typeBox.setValue(ONE_OFF);
         }
@@ -210,7 +217,7 @@ public class ExpensesView {
         if (answer.isPresent() && answer.get() == ButtonType.YES) {
             try {
                 wallet.deleteExpense(selected);
-                if (editing != null && editing.getId() == selected.getId()) {
+                if (editing != null && editing.getId().equals(selected.getId())) {
                     stopEditing();
                 }
                 onChange.run();
@@ -292,6 +299,22 @@ public class ExpensesView {
         return "GHS " + String.format(Locale.US, "%.2f", amount);
     }
 
+    // The date is stored in the two expense types, so we ask the right one.
+    private LocalDate dateOf(Expense expense) {
+        if (expense instanceof RecurringExpense) {
+            return ((RecurringExpense) expense).getStartDate();
+        }
+        return ((OneOffExpense) expense).getDate();
+    }
+
+    // The words shown in the Type column.
+    private String typeOf(Expense expense) {
+        if (expense instanceof RecurringExpense) {
+            return RECURRING + " (" + ((RecurringExpense) expense).getRepeats() + ")";
+        }
+        return ONE_OFF;
+    }
+
     private Label makeHeading(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("heading");
@@ -307,13 +330,13 @@ public class ExpensesView {
         categoryBox.getItems().setAll(wallet.getCategories());
         if (chosen != null) {
             categoryBox.setValue(chosen);
-        } else {
+        } else if (!categoryBox.getItems().isEmpty()) {
             categoryBox.setValue(categoryBox.getItems().get(0));
         }
 
-        // newest expenses first
-        List<Expense> sorted = wallet.getExpenses();
-        sorted.sort(Comparator.comparing(Expense::getDate).reversed());
+        // newest expenses first (we sort a copy, so the Wallet's own list is not changed)
+        List<Expense> sorted = new ArrayList<>(wallet.getExpenses());
+        sorted.sort(Comparator.comparing(this::dateOf).reversed());
         table.getItems().setAll(sorted);
     }
 
