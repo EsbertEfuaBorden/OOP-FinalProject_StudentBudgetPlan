@@ -76,7 +76,7 @@ public class BudgetView {
         root.getChildren().addAll(makeHeading("Budget"), form, message, progressTitle, progressBox);
     }
 
-    // ------------------------------------------------------------ actions
+    // actions
 
     private void monthChosen() {
         if (refreshing || monthBox.getValue() == null) {
@@ -120,7 +120,7 @@ public class BudgetView {
     }
 
 
-    // ------------------------------------------------------------ input checks
+    //  input checks
     // Each check throws an IllegalArgumentException with a clear message if something is wrong.
     // The button methods catch it and show the message in red.
 
@@ -176,7 +176,7 @@ public class BudgetView {
         return label;
     }
 
-    // ------------------------------------------------------------ the two methods Main uses
+    //  the two methods Main uses
 
     public void refresh() {
         message.setText("");                 // remove an old message when the screen is shown again
