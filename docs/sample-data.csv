@@ -1,0 +1,12 @@
+Expense,Amount (GHS),Date,Category,Type,Frequency
+Lunch,45.00,2026-12-02,Food,One-off,
+Transport,25.00,2026-12-03,Transport,One-off,
+Course materials,120.00,2026-12-05,Books & Supplies,One-off,
+Groceries,85.00,2026-12-04,Food,One-off,
+Data bundle,30.00,2026-12-03,Airtime & Data,One-off,
+Movie night,60.00,2026-12-04,Entertainment,One-off,
+Streaming plan,40.00,2026-12-01,Entertainment,Recurring,Monthly
+Groceries,190.00,2026-11-08,Food,One-off,
+Trotro and Bolt,95.00,2026-11-12,Transport,One-off,
+Hostel utilities,160.00,2026-11-15,Rent & Utilities,One-off,
+Textbook,140.00,2026-11-20,Books & Supplies,One-off,
