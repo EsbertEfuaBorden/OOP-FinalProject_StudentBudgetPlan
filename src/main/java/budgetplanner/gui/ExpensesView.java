@@ -61,7 +61,7 @@ public class ExpensesView {
         refresh();
     }
 
-    // ------------------------------------------------------------ building the screen
+    //  building the screen
 
     private void buildScreen() {
         root.setPadding(new Insets(20));
@@ -127,7 +127,7 @@ public class ExpensesView {
         table.setPlaceholder(new Label("No expenses yet."));
     }
 
-    // ------------------------------------------------------------ actions
+    //  actions
 
     // Only recurring expenses need the "Repeats" box (their date is the start date).
     private void typeChanged() {
@@ -236,7 +236,7 @@ public class ExpensesView {
         typeChanged();
     }
 
-    // ------------------------------------------------------------ input checks
+    // input checks
     // Each check throws an IllegalArgumentException with a clear message if something is wrong.
     // saveExpense() catches it and shows the message in red.
 
@@ -321,7 +321,7 @@ public class ExpensesView {
         return label;
     }
 
-    // ------------------------------------------------------------ the two methods Main uses
+    //  the two methods Main uses
 
     public void refresh() {
         message.setText("");                 // remove an old message when the screen is shown again
