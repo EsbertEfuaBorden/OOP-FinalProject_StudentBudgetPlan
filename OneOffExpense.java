@@ -1,12 +1,19 @@
-
+package budgetplanner.model;
 import java.time.LocalDate;
 import java.time.YearMonth;
 public class OneOffExpense extends Expense {
     
     private LocalDate date;
 
-    public OneOffExpense(String title, double amount, LocalDate date) {
-        super(title, amount);
+    public OneOffExpense(String title, double amount,Category category, LocalDate date) {
+        super(title, amount, category);
+        if (date == null) {
+            throw new IllegalArgumentException("Date cannot be null");
+        }
+        this.date = date;
+    }
+    public OneOffExpense(String id, String title, double amount, Category category, LocalDate date) {
+        super(id, title, amount, category);
         if (date == null) {
             throw new IllegalArgumentException("Date cannot be null");
         }
