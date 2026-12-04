@@ -200,7 +200,7 @@ public class BudgetView {
         categoryBox.getItems().setAll(wallet.getCategories());
         if (chosen != null) {
             categoryBox.setValue(chosen);
-        } else {
+        } else if (!categoryBox.getItems().isEmpty()) {
             categoryBox.setValue(categoryBox.getItems().get(0));
         }
 
