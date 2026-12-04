@@ -82,4 +82,4 @@ mvn javafx:run
 
 ## Team Contributions
 
-Developed collaboratively by Esbert Borden, Luther Sarfo and Latia Iradukunda as part of the Object-Oriented Programming course at Ashesi University.
+Developed collaboratively by Esbert Borden, Luther Safo and Latia Iradukunda as part of the Object-Oriented Programming course at Ashesi University.
